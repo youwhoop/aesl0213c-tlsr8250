@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">InkCard 墨水屏助手</string>
+    <string name="title_activity_main">InkCard 墨水屏助手</string>
+    <string name="package_name">com.inkcard.epd</string>
+    <string name="custom_url_scheme">com.inkcard.epd</string>
+</resources>

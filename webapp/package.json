@@ -11,6 +11,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/core": "^9.2.0",
+    "@capgo/capacitor-bluetooth-low-energy": "^9.0.0",
     "jsqr": "^1.4.0",
     "lucide-react": "^1.81.0",
     "pako": "^3.0.3",
@@ -21,6 +23,8 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
     "@rolldown/plugin-babel": "^0.3.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/babel__core": "^7.20.5",
