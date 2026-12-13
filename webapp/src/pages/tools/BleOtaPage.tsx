@@ -2,6 +2,8 @@ import { Bluetooth, FileUp, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { useApp } from "../../context/useApp";
+import { DevicePicker } from "../../components/DevicePicker";
+import { isNativeApp, isAnyNamedDevice } from "../../lib/nativeBleScan";
 import {
   TELINK_OTA_CHAR,
   TELINK_OTA_SERVICE,
@@ -56,6 +58,7 @@ export function BleOtaPage() {
   const [progress, setProgress] = useState(0);
   const [flashing, setFlashing] = useState(false);
   const [logs, setLogs] = useState<string[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const devRef = useRef<OtaDevice | null>(null);
   const charRef = useRef<OtaGattChar | null>(null);
@@ -109,7 +112,13 @@ export function BleOtaPage() {
     addLog(`已连接 ${dev.name || "设备"}，找到 OTA 服务`);
   }
 
-  async function handleConnect() {
+  async function handleConnect(targetName?: string) {
+    // On native APK, open the in-app picker first so the user can choose among
+    // multiple devices (the shim otherwise connects to the first match).
+    if (!targetName && isNativeApp()) {
+      setPickerOpen(true);
+      return;
+    }
     const bt = (navigator as NavWithBt).bluetooth;
     if (!bt) {
       addLog("当前浏览器不支持 Web Bluetooth，请使用 Chrome / Edge 或 iOS Safari + beacio 插件（不支持 iOS 主屏幕 PWA）");
@@ -121,7 +130,10 @@ export function BleOtaPage() {
       charRef.current = null;
       setConnected(false);
       addLog("正在扫描 BLE 设备...");
-      const dev = await bt.requestDevice(buildOtaDeviceOptions(namePrefix, hideUnknown));
+      const options = targetName
+        ? { filters: [{ name: targetName }], optionalServices: [TELINK_OTA_SERVICE] }
+        : buildOtaDeviceOptions(namePrefix, hideUnknown);
+      const dev = await bt.requestDevice(options);
       devRef.current = dev;
       setHasDevice(true);
       dev.addEventListener("gattserverdisconnected", () => {
@@ -220,6 +232,7 @@ export function BleOtaPage() {
   }
 
   return (
+    <>
     <main className="flex flex-col gap-4">
       <section className="flex flex-col gap-3 rounded-2xl border border-[#293856] bg-[#131c31] p-4">
         <div>
@@ -342,5 +355,15 @@ export function BleOtaPage() {
         </div>
       </section>
     </main>
+    <DevicePicker
+      open={pickerOpen}
+      onClose={() => setPickerOpen(false)}
+      standalone
+      accept={isAnyNamedDevice}
+      title="选择 OTA 设备"
+      hint="正在扫描附近的 Telink BLE 设备，点选一台进行 OTA 升级。"
+      onPick={(name) => void handleConnect(name)}
+    />
+    </>
   );
 }

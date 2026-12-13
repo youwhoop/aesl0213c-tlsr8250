@@ -30,7 +30,7 @@ interface BleDevice extends EventTarget {
 interface NavigatorWithBluetooth extends Navigator {
   bluetooth?: {
     requestDevice(options: {
-      filters?: Array<{ namePrefix?: string; services?: Array<number | string> }>;
+      filters?: Array<{ name?: string; namePrefix?: string; services?: Array<number | string> }>;
       optionalServices?: Array<number | string>;
     }): Promise<BleDevice>;
   };
@@ -184,7 +184,8 @@ export interface BleHooks {
 }
 
 export interface BleController {
-  toggleConnect(): Promise<void>;
+  /** Connect to a device. When targetName is given, connect to that exact device (native picker). */
+  toggleConnect(targetName?: string): Promise<void>;
   pushBitplanesHex(rawHex: string): Promise<void>;
   applyBoardConfig(): void;
   saveBoardConfig(): void;
@@ -599,12 +600,19 @@ export function createBleController(hooks: BleHooks = {}): BleController {
     emitLog("Disconnected");
   }
 
-  async function toggleConnect(): Promise<void> {
-    if (bleDevice?.gatt?.connected) {
+  async function toggleConnect(targetName?: string): Promise<void> {
+    if (!targetName && bleDevice?.gatt?.connected) {
       bleDevice.gatt.disconnect();
       return;
     }
     if (connecting) return;
+    // Switching devices: drop the current connection first.
+    if (targetName && bleDevice?.gatt?.connected) {
+      bleDevice.gatt.disconnect();
+      bleDevice = null;
+      bleChar = null;
+      protocol = null;
+    }
     const bt = (navigator as NavigatorWithBluetooth).bluetooth;
     if (!bt) {
       const nav = navigator as Navigator & { standalone?: boolean };
@@ -633,7 +641,9 @@ export function createBleController(hooks: BleHooks = {}): BleController {
         prevDevice.removeEventListener("gattserverdisconnected", handleDisconnected);
       }
       bleDevice = await bt.requestDevice({
-        filters: [{ namePrefix: "InkCard_" }, { namePrefix: "ATC_" }],
+        filters: targetName
+          ? [{ name: targetName }]
+          : [{ namePrefix: "InkCard_" }, { namePrefix: "ATC_" }],
         optionalServices: [INKCARD_SERVICE_UUID, 0x1337],
       });
       bleDevice.removeEventListener("gattserverdisconnected", handleDisconnected);

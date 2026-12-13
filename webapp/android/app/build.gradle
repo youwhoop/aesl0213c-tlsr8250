@@ -22,10 +22,27 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            // Fixed signing key committed with the project so every APK build
+            // is signed identically -> users can update via overwrite install.
+            storeFile file("inkcard-release.p12")
+            storeType "PKCS12"
+            storePassword "InkCard-Release-2026-Signing-Key"
+            keyAlias "inkcard"
+            keyPassword "InkCard-Release-2026-Signing-Key"
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release
+        }
+        debug {
+            // Sign debug builds with the same key as release so the APK
+            // signature never changes between builds.
+            signingConfig signingConfigs.release
         }
     }
 }

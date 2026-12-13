@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { ChevronLeft, Settings } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { useApp } from "../context/useApp";
+import { isNativeApp } from "../lib/nativeBleScan";
+import { DevicePicker } from "./DevicePicker";
 import { getTemplateById } from "../templates";
 
 export function Topbar() {
@@ -8,6 +11,7 @@ export function Topbar() {
   const { templateId } = useParams();
   const navigate = useNavigate();
   const { ble, bleConnected, bleConnecting, bleName, battery } = useApp();
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const isHome = pathname === "/";
   const isToolRoute = pathname.startsWith("/tools/");
@@ -25,6 +29,7 @@ export function Topbar() {
   }
 
   return (
+    <>
     <header className="topbar-safe sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-[#293856]/55 bg-[#0b1120]/92 px-3 pb-2.5 backdrop-blur-md sm:px-4">
       <div className="flex min-w-0 items-center gap-2.5">
         {isHome ? (
@@ -74,9 +79,14 @@ export function Topbar() {
             title={
               bleConnected && battery
                 ? `${bleName} · 电压 ${(battery.mv / 1000).toFixed(2)}V（约 ${battery.pct}%）`
-                : undefined
+                : isNativeApp()
+                  ? "选择墨水屏设备"
+                  : undefined
             }
-            onClick={() => void ble.toggleConnect()}
+            onClick={() => {
+              if (isNativeApp()) setPickerOpen(true);
+              else void ble.toggleConnect();
+            }}
           >
             <span
               className={`size-2 shrink-0 rounded-full ${
@@ -117,5 +127,7 @@ export function Topbar() {
         )}
       </div>
     </header>
+    <DevicePicker open={pickerOpen} onClose={() => setPickerOpen(false)} />
+    </>
   );
 }

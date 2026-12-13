@@ -1,5 +1,7 @@
 import { Bluetooth, Send, Trash2, Usb } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { DevicePicker } from "../../components/DevicePicker";
+import { isNativeApp, isAnyNamedDevice } from "../../lib/nativeBleScan";
 import {
   FFE0_SVC,
   FFE1_CHR,
@@ -95,6 +97,7 @@ export function BleUartPage() {
   const [cfgAdvInt, setCfgAdvInt] = useState("100");
   const [cfgEcho, setCfgEcho] = useState("0");
   const [cfgLog, setCfgLog] = useState("1");
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const logIdRef = useRef(0);
   const bleDevRef = useRef<GattDevice | null>(null);
@@ -158,7 +161,13 @@ export function BleUartPage() {
   }
 
   /* ---------- BLE ---------- */
-  async function connectBle() {
+  async function connectBle(targetName?: string) {
+    // On native APK, open the in-app picker first so multiple devices can be
+    // chosen (the shim otherwise connects to the first match).
+    if (!targetName && isNativeApp()) {
+      setPickerOpen(true);
+      return;
+    }
     const bt = (navigator as NavDual).bluetooth;
     if (!bt) {
       pushLog(setBleLogs, "err", "当前浏览器不支持 Web Bluetooth，请使用 Chrome / Edge 或 iOS Safari + beacio 插件（不支持 iOS 主屏幕 PWA）");
@@ -166,10 +175,14 @@ export function BleUartPage() {
     }
     try {
       pushLog(setBleLogs, "sys", "正在扫描 BLE 透传设备 (NUS / 0xFFE0)...");
-      const dev = await bt.requestDevice({
-        filters: [{ services: [NUS_SVC] }, { services: [FFE0_SVC] }],
-        optionalServices: [NUS_SVC, FFE0_SVC],
-      });
+      const dev = await bt.requestDevice(
+        targetName
+          ? { filters: [{ name: targetName }], optionalServices: [NUS_SVC, FFE0_SVC] }
+          : {
+              filters: [{ services: [NUS_SVC] }, { services: [FFE0_SVC] }],
+              optionalServices: [NUS_SVC, FFE0_SVC],
+            },
+      );
       bleDevRef.current = dev;
       dev.addEventListener("gattserverdisconnected", () => {
         bleRxRef.current = null;
@@ -392,6 +405,7 @@ export function BleUartPage() {
   const logPrefix = (d: LogItem["dir"]) => (d === "rx" ? "<< " : d === "tx" ? ">> " : d === "err" ? "!! " : "-- ");
 
   return (
+    <>
     <main className="flex flex-col gap-4">
       {/* Badges */}
       <div className="flex flex-wrap gap-1.5 font-mono text-[11px]">
@@ -819,5 +833,15 @@ export function BleUartPage() {
         </div>
       </section>
     </main>
+    <DevicePicker
+      open={pickerOpen}
+      onClose={() => setPickerOpen(false)}
+      standalone
+      accept={isAnyNamedDevice}
+      title="选择 BLE 透传设备"
+      hint="正在扫描附近的 NUS / 0xFFE0 设备，点选一台连接。"
+      onPick={(name) => void connectBle(name)}
+    />
+    </>
   );
 }

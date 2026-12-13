@@ -1,6 +1,7 @@
 import { Cpu, Eraser, FileUp, RotateCcw, Trash2, Usb } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
+import { isNativeApp } from "../../lib/nativeBleScan";
 import {
   SWS_ACTIVATE_TIMES,
   SWS_BAUD_RATES,
@@ -106,8 +107,11 @@ export function SwsFlasherPage() {
 
     const serial = (navigator as NavWithSerial).serial;
     if (!serial) {
-      setStatus("当前浏览器不支持 Web Serial，请使用桌面版 Chrome / Edge");
-      addLog("当前浏览器不支持 Web Serial API");
+      const nativeTip = isNativeApp()
+        ? "手机端无 USB 串口，SWS 线刷请在电脑版 Chrome / Edge 上使用"
+        : "当前浏览器不支持 Web Serial，请使用桌面版 Chrome / Edge";
+      setStatus(nativeTip);
+      addLog(nativeTip);
       return;
     }
 
